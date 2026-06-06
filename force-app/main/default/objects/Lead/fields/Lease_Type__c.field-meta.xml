@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lease_Type__c</fullName>
+    <label>Lease Type</label>
+    <type>Picklist</type>
+    <required>false</required>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Direct Lease</fullName><label>Direct Lease</label><default>false</default></value>
+            <value><fullName>Sublease</fullName><label>Sublease</label><default>false</default></value>
+            <value><fullName>Co-working</fullName><label>Co-working</label><default>false</default></value>
+            <value><fullName>Revenue Sharing</fullName><label>Revenue Sharing</label><default>false</default></value>
+            <value><fullName>Own Building</fullName><label>Own Building</label><default>false</default></value>
+            <value><fullName>Managed Office</fullName><label>Managed Office</label><default>false</default></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

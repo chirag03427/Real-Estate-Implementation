@@ -1,0 +1,71 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>GeoSearch Record</label>
+    <pluralLabel>GeoSearch Records</pluralLabel>
+    <nameField>
+        <label>GeoSearch Record Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>GSR-{0000}</displayFormat>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>Saved map search. Stores radius, filters, and location so brokers can re-run property searches instantly.</description>
+    <fields>
+        <fullName>Search_Center__c</fullName>
+        <label>Search Center</label>
+        <type>Location</type>
+        <required>false</required>
+        <scale>8</scale>
+        <description>Map centre point - lat/long</description>
+    </fields>
+    <fields>
+        <fullName>Radius_km__c</fullName>
+        <label>Radius (km)</label>
+        <type>Number</type>
+        <precision>8</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Search radius in kilometres</description>
+    </fields>
+    <fields>
+        <fullName>Property_Type_Filter__c</fullName>
+        <label>Property Type Filter</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Office</fullName><label>Office</label><default>false</default></value>
+                <value><fullName>Retail</fullName><label>Retail</label><default>false</default></value>
+                <value><fullName>Industrial</fullName><label>Industrial</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Min_Area__c</fullName>
+        <label>Min Area (sqft)</label>
+        <type>Number</type>
+        <precision>18</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>Minimum space size filter in sq ft</description>
+    </fields>
+    <fields>
+        <fullName>Max_Rent__c</fullName>
+        <label>Max Rent</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Maximum rent per sq ft filter</description>
+    </fields>
+    <fields>
+        <fullName>Results_Count__c</fullName>
+        <label>Results Count</label>
+        <type>Number</type>
+        <precision>8</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>How many properties matched</description>
+    </fields>
+</CustomObject>

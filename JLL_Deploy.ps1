@@ -1,0 +1,1368 @@
+# =============================================================================
+# JLL x Rethink CRM - Salesforce Phase 1 Deployment Script
+# Deploys: All Custom Objects + Standard Object Fields
+# Method: Add-Content line-by-line (confirmed working on Windows)
+# Run from VS Code terminal inside your SFDX project folder:
+#   powershell -ExecutionPolicy Bypass -File .\JLL_Deploy.ps1
+# =============================================================================
+
+$ErrorActionPreference = "Stop"
+
+# ── Detect Org ────────────────────────────────────────────────────────────────
+Write-Host ""
+Write-Host "=========================================" -ForegroundColor Cyan
+Write-Host "  JLL x Rethink CRM - Phase 1 Deploy"    -ForegroundColor Cyan
+Write-Host "=========================================" -ForegroundColor Cyan
+Write-Host ""
+Write-Host "Detecting Salesforce org..." -ForegroundColor Yellow
+try {
+    $orgJson = sf org list --json 2>$null | ConvertFrom-Json
+    $defaultOrg = $orgJson.result.nonScratchOrgs | Where-Object { $_.isDefaultUsername -eq $true } | Select-Object -First 1
+    if (-not $defaultOrg) { $defaultOrg = $orgJson.result.nonScratchOrgs | Select-Object -First 1 }
+    $ORG = if ($defaultOrg.alias) { $defaultOrg.alias } else { $defaultOrg.username }
+} catch { $ORG = $null }
+if (-not $ORG) { $ORG = Read-Host "Enter your dev sandbox org alias" }
+Write-Host "Org: $ORG" -ForegroundColor Green
+
+# ── Helper: Write file line by line ──────────────────────────────────────────
+# Using Add-Content because Set-Content/Out-File collapse heredocs to 1 line on Windows
+function New-SFFile($path, $lines) {
+    $dir = Split-Path $path
+    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    if (Test-Path $path) { Remove-Item -Force $path }
+    foreach ($line in $lines) { Add-Content -Path $path -Value $line -Encoding UTF8 }
+}
+
+# ── Create folder structure ───────────────────────────────────────────────────
+Write-Host ""
+Write-Host "[1/5] Creating folder structure..." -ForegroundColor Yellow
+$objects = @(
+    "force-app\main\default\objects\Property__c",
+    "force-app\main\default\objects\Space__c",
+    "force-app\main\default\objects\Availability__c",
+    "force-app\main\default\objects\Space_Requirement__c",
+    "force-app\main\default\objects\Deal__c",
+    "force-app\main\default\objects\Tour__c",
+    "force-app\main\default\objects\Proposal__c",
+    "force-app\main\default\objects\Lease__c",
+    "force-app\main\default\objects\Commission__c",
+    "force-app\main\default\objects\Commission_Split__c",
+    "force-app\main\default\objects\GeoSearch_Record__c",
+    "force-app\main\default\objects\Lead\fields",
+    "force-app\main\default\objects\Contact\fields",
+    "force-app\main\default\objects\Activity\fields"
+)
+foreach ($f in $objects) {
+    New-Item -ItemType Directory -Force -Path $f | Out-Null
+}
+Write-Host "   Done." -ForegroundColor Green
+
+# =============================================================================
+# [2/5] CUSTOM OBJECTS
+# Deploy order matters:
+#   1. Property__c (no dependencies)
+#   2. Space__c (depends on Property__c - master-detail)
+#   3. Deal__c (no dependencies)
+#   4. Space_Requirement__c (depends on Lead - standard)
+#   5. Availability__c (depends on Space__c)
+#   6. Tour__c (depends on Deal__c)
+#   7. Proposal__c (depends on Deal__c, Space__c)
+#   8. Commission__c (depends on Deal__c)
+#   9. Commission_Split__c (depends on Commission__c - master-detail)
+#  10. GeoSearch_Record__c (no dependencies)
+#  11. Lease__c (depends on Property__c, Space__c, Deal__c)
+# =============================================================================
+Write-Host "[2/5] Writing custom object XML files..." -ForegroundColor Yellow
+
+# ── Property__c ───────────────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Property__c\Property__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>Property</label>',
+'    <pluralLabel>Properties</pluralLabel>',
+'    <nameField>',
+'        <label>Property Name</label>',
+'        <type>Text</type>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ReadWrite</sharingModel>',
+'    <description>Core object. Every building or land parcel. Stores address, type, size, GPS coordinates, and owner.</description>',
+'    <fields>',
+'        <fullName>Property_Type__c</fullName>',
+'        <label>Property Type</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Grade A Office</fullName><label>Grade A Office</label><default>false</default></value>',
+'                <value><fullName>Grade B Office</fullName><label>Grade B Office</label><default>false</default></value>',
+'                <value><fullName>Tech Park</fullName><label>Tech Park</label><default>false</default></value>',
+'                <value><fullName>Co-working</fullName><label>Co-working</label><default>false</default></value>',
+'                <value><fullName>Retail</fullName><label>Retail</label><default>false</default></value>',
+'                <value><fullName>Warehouse</fullName><label>Warehouse</label><default>false</default></value>',
+'                <value><fullName>Industrial</fullName><label>Industrial</label><default>false</default></value>',
+'                <value><fullName>Data Centre</fullName><label>Data Centre</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Total_Area_sqft__c</fullName>',
+'        <label>Total Area (sqft)</label>',
+'        <type>Number</type>',
+'        <precision>18</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>Total building floor plate in sq ft</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>GPS_Location__c</fullName>',
+'        <label>GPS Location</label>',
+'        <type>Location</type>',
+'        <required>false</required>',
+'        <scale>8</scale>',
+'        <description>Lat/Long - powers GeoSearch radius search</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Owner_Account__c</fullName>',
+'        <label>Owner Account</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Account</referenceTo>',
+'        <relationshipLabel>Properties</relationshipLabel>',
+'        <relationshipName>Properties</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>The landlord or property owner company</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Status__c</fullName>',
+'        <label>Status</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Active</fullName><label>Active</label><default>true</default></value>',
+'                <value><fullName>Off Market</fullName><label>Off Market</label><default>false</default></value>',
+'                <value><fullName>Under Construction</fullName><label>Under Construction</label><default>false</default></value>',
+'                <value><fullName>Sold</fullName><label>Sold</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Total_Vacant_Area__c</fullName>',
+'        <label>Total Vacant Area (sqft)</label>',
+'        <type>Number</type>',
+'        <precision>18</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>Roll-up of all vacant Space areas - auto-updated by Apex Trigger</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Last_Deal_Date__c</fullName>',
+'        <label>Last Deal Date</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>Auto-updated when a deal closes on this property</description>',
+'    </fields>',
+'</CustomObject>'
+)
+
+# ── Space__c (master-detail → Property__c) ────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Space__c\Space__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>Space</label>',
+'    <pluralLabel>Spaces</pluralLabel>',
+'    <nameField>',
+'        <label>Space Name</label>',
+'        <type>Text</type>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ControlledByParent</sharingModel>',
+'    <description>An individual leasable unit inside a Property. One Property has many Spaces.</description>',
+'    <fields>',
+'        <fullName>Property__c</fullName>',
+'        <label>Property</label>',
+'        <type>MasterDetail</type>',
+'        <referenceTo>Property__c</referenceTo>',
+'        <relationshipLabel>Spaces</relationshipLabel>',
+'        <relationshipName>Spaces</relationshipName>',
+'        <relationshipOrder>0</relationshipOrder>',
+'        <writeRequiresMasterRead>false</writeRequiresMasterRead>',
+'        <reparentableMasterDetail>false</reparentableMasterDetail>',
+'        <description>Parent building</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Floor__c</fullName>',
+'        <label>Floor</label>',
+'        <type>Number</type>',
+'        <precision>4</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>Which floor</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Area_sqft__c</fullName>',
+'        <label>Area (sqft)</label>',
+'        <type>Number</type>',
+'        <precision>18</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>Size of this specific unit in sq ft</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Asking_Rent__c</fullName>',
+'        <label>Asking Rent</label>',
+'        <type>Currency</type>',
+'        <precision>18</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Per sq ft per month asking price</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Space_Status__c</fullName>',
+'        <label>Space Status</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Vacant</fullName><label>Vacant</label><default>true</default></value>',
+'                <value><fullName>Under Offer</fullName><label>Under Offer</label><default>false</default></value>',
+'                <value><fullName>Leased</fullName><label>Leased</label><default>false</default></value>',
+'                <value><fullName>Reserved</fullName><label>Reserved</label><default>false</default></value>',
+'                <value><fullName>Under Renovation</fullName><label>Under Renovation</label><default>false</default></value>',
+'                <value><fullName>Off Market</fullName><label>Off Market</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'</CustomObject>'
+)
+
+# ── Deal__c ───────────────────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Deal__c\Deal__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>Deal</label>',
+'    <pluralLabel>Deals</pluralLabel>',
+'    <nameField>',
+'        <label>Deal Name</label>',
+'        <type>Text</type>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ReadWrite</sharingModel>',
+'    <description>The CRE-specific pipeline record. Tracks the active transaction from first enquiry to close.</description>',
+'    <fields>',
+'        <fullName>Deal_Stage__c</fullName>',
+'        <label>Deal Stage</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Prospecting</fullName><label>Prospecting</label><default>true</default></value>',
+'                <value><fullName>Requirement Captured</fullName><label>Requirement Captured</label><default>false</default></value>',
+'                <value><fullName>Property Matching</fullName><label>Property Matching</label><default>false</default></value>',
+'                <value><fullName>Tour Scheduled</fullName><label>Tour Scheduled</label><default>false</default></value>',
+'                <value><fullName>Tour Completed</fullName><label>Tour Completed</label><default>false</default></value>',
+'                <value><fullName>Proposal Sent</fullName><label>Proposal Sent</label><default>false</default></value>',
+'                <value><fullName>Negotiation</fullName><label>Negotiation</label><default>false</default></value>',
+'                <value><fullName>Legal &amp; Documentation</fullName><label>Legal &amp; Documentation</label><default>false</default></value>',
+'                <value><fullName>Closed Won</fullName><label>Closed Won</label><default>false</default></value>',
+'                <value><fullName>Closed Lost</fullName><label>Closed Lost</label><default>false</default></value>',
+'                <value><fullName>On Hold</fullName><label>On Hold</label><default>false</default></value>',
+'                <value><fullName>Closed - On Hold</fullName><label>Closed - On Hold</label><default>false</default></value>',
+'                <value><fullName>Closed - Duplicate</fullName><label>Closed - Duplicate</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Deal_Type__c</fullName>',
+'        <label>Deal Type</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Lease</fullName><label>Lease</label><default>false</default></value>',
+'                <value><fullName>Sale</fullName><label>Sale</label><default>false</default></value>',
+'                <value><fullName>Sublease</fullName><label>Sublease</label><default>false</default></value>',
+'                <value><fullName>Renewal</fullName><label>Renewal</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Expected_Close_Date__c</fullName>',
+'        <label>Expected Close Date</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>Target completion date for pipeline forecasting</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Deal_Value__c</fullName>',
+'        <label>Deal Value</label>',
+'        <type>Currency</type>',
+'        <precision>18</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Total lease value or sale price</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Probability__c</fullName>',
+'        <label>Probability (%)</label>',
+'        <type>Percent</type>',
+'        <precision>5</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Win probability - auto-calculated by stage</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Commission_Rate__c</fullName>',
+'        <label>Commission Rate (%)</label>',
+'        <type>Percent</type>',
+'        <precision>5</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Commission percentage typically 2-4% of total lease value</description>',
+'    </fields>',
+'</CustomObject>'
+)
+
+# ── Space_Requirement__c ──────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Space_Requirement__c\Space_Requirement__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>Space Requirement</label>',
+'    <pluralLabel>Space Requirements</pluralLabel>',
+'    <nameField>',
+'        <label>Space Requirement Name</label>',
+'        <type>AutoNumber</type>',
+'        <displayFormat>SR-{0000}</displayFormat>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ReadWrite</sharingModel>',
+'    <description>Prospect detailed space requirement. Created from the Lead. Feeds GeoSearch matching.</description>',
+'    <fields>',
+'        <fullName>Min_Size__c</fullName>',
+'        <label>Min Size (sqft)</label>',
+'        <type>Number</type>',
+'        <precision>18</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>Minimum area acceptable in sq ft</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Max_Size__c</fullName>',
+'        <label>Max Size (sqft)</label>',
+'        <type>Number</type>',
+'        <precision>18</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>Maximum area acceptable in sq ft</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Budget_Min__c</fullName>',
+'        <label>Budget Min</label>',
+'        <type>Currency</type>',
+'        <precision>18</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Minimum monthly budget</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Budget_Max__c</fullName>',
+'        <label>Budget Max</label>',
+'        <type>Currency</type>',
+'        <precision>18</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Maximum monthly budget</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Preferred_Micromarket__c</fullName>',
+'        <label>Preferred Micromarket</label>',
+'        <type>Text</type>',
+'        <length>255</length>',
+'        <required>false</required>',
+'        <description>e.g. Gurgaon - Cyber City, DLF Phase 2</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Property_Type__c</fullName>',
+'        <label>Property Type</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Grade A Office</fullName><label>Grade A Office</label><default>false</default></value>',
+'                <value><fullName>Grade B Office</fullName><label>Grade B Office</label><default>false</default></value>',
+'                <value><fullName>Co-working</fullName><label>Co-working</label><default>false</default></value>',
+'                <value><fullName>Retail</fullName><label>Retail</label><default>false</default></value>',
+'                <value><fullName>Industrial</fullName><label>Industrial</label><default>false</default></value>',
+'                <value><fullName>Warehouse</fullName><label>Warehouse</label><default>false</default></value>',
+'                <value><fullName>Mixed Use</fullName><label>Mixed Use</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Occupancy_Date__c</fullName>',
+'        <label>Occupancy Date</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>When the prospect needs to move in</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Lead__c</fullName>',
+'        <label>Lead</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Lead</referenceTo>',
+'        <relationshipLabel>Space Requirements</relationshipLabel>',
+'        <relationshipName>Space_Requirements</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>Linked Lead record</description>',
+'    </fields>',
+'</CustomObject>'
+)
+
+# ── Availability__c ───────────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Availability__c\Availability__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>Availability</label>',
+'    <pluralLabel>Availabilities</pluralLabel>',
+'    <nameField>',
+'        <label>Availability Name</label>',
+'        <type>AutoNumber</type>',
+'        <displayFormat>AVL-{0000}</displayFormat>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ReadWrite</sharingModel>',
+'    <description>Records when a Space is free. Brokers check Availability to know what is on the market.</description>',
+'    <fields>',
+'        <fullName>Space__c</fullName>',
+'        <label>Space</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Space__c</referenceTo>',
+'        <relationshipLabel>Availabilities</relationshipLabel>',
+'        <relationshipName>Availabilities</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>Which unit is available</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Available_From__c</fullName>',
+'        <label>Available From</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>When the space becomes free</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Asking_Price__c</fullName>',
+'        <label>Asking Price</label>',
+'        <type>Currency</type>',
+'        <precision>18</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Listed price for this availability</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Availability_Status__c</fullName>',
+'        <label>Availability Status</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Available Now</fullName><label>Available Now</label><default>true</default></value>',
+'                <value><fullName>Available From Date</fullName><label>Available From Date</label><default>false</default></value>',
+'                <value><fullName>Under Offer</fullName><label>Under Offer</label><default>false</default></value>',
+'                <value><fullName>Leased</fullName><label>Leased</label><default>false</default></value>',
+'                <value><fullName>Withdrawn</fullName><label>Withdrawn</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'</CustomObject>'
+)
+
+# ── Tour__c ───────────────────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Tour__c\Tour__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>Tour</label>',
+'    <pluralLabel>Tours</pluralLabel>',
+'    <nameField>',
+'        <label>Tour Name</label>',
+'        <type>AutoNumber</type>',
+'        <displayFormat>TOUR-{0000}</displayFormat>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ReadWrite</sharingModel>',
+'    <description>Records every property site visit - date, spaces shown, attendees, and feedback.</description>',
+'    <fields>',
+'        <fullName>Deal__c</fullName>',
+'        <label>Deal</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Deal__c</referenceTo>',
+'        <relationshipLabel>Tours</relationshipLabel>',
+'        <relationshipName>Tours</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>Which deal this tour belongs to</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Tour_Date__c</fullName>',
+'        <label>Tour Date</label>',
+'        <type>DateTime</type>',
+'        <required>false</required>',
+'        <description>Scheduled date and time of the visit</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Spaces_Shown__c</fullName>',
+'        <label>Spaces Shown</label>',
+'        <type>LongTextArea</type>',
+'        <length>32768</length>',
+'        <visibleLines>3</visibleLines>',
+'        <required>false</required>',
+'        <description>Which specific units were toured</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Attendees__c</fullName>',
+'        <label>Attendees</label>',
+'        <type>Text</type>',
+'        <length>255</length>',
+'        <required>false</required>',
+'        <description>Client contacts who attended the visit</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Client_Feedback__c</fullName>',
+'        <label>Client Feedback</label>',
+'        <type>LongTextArea</type>',
+'        <length>32768</length>',
+'        <visibleLines>5</visibleLines>',
+'        <required>false</required>',
+'        <description>Broker notes on client reaction and comments</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Tour_Outcome__c</fullName>',
+'        <label>Tour Outcome</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Very Interested</fullName><label>Very Interested</label><default>false</default></value>',
+'                <value><fullName>Interested</fullName><label>Interested</label><default>false</default></value>',
+'                <value><fullName>Need More Options</fullName><label>Need More Options</label><default>false</default></value>',
+'                <value><fullName>Not Interested</fullName><label>Not Interested</label><default>false</default></value>',
+'                <value><fullName>Second Visit Required</fullName><label>Second Visit Required</label><default>false</default></value>',
+'                <value><fullName>Shortlisted</fullName><label>Shortlisted</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Follow_Up_Date__c</fullName>',
+'        <label>Follow Up Date</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>When the broker will follow up after the tour</description>',
+'    </fields>',
+'</CustomObject>'
+)
+
+# ── Proposal__c ───────────────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Proposal__c\Proposal__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>Proposal</label>',
+'    <pluralLabel>Proposals</pluralLabel>',
+'    <nameField>',
+'        <label>Proposal Name</label>',
+'        <type>AutoNumber</type>',
+'        <displayFormat>PROP-{0000}</displayFormat>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ReadWrite</sharingModel>',
+'    <description>A formal offer sent to the prospect. When accepted, progresses to a signed Lease.</description>',
+'    <fields>',
+'        <fullName>Deal__c</fullName>',
+'        <label>Deal</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Deal__c</referenceTo>',
+'        <relationshipLabel>Proposals</relationshipLabel>',
+'        <relationshipName>Proposals</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>Parent deal this proposal belongs to</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Space__c</fullName>',
+'        <label>Space</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Space__c</referenceTo>',
+'        <relationshipLabel>Proposals</relationshipLabel>',
+'        <relationshipName>Proposals</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>The specific unit being offered</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Proposed_Rent__c</fullName>',
+'        <label>Proposed Rent</label>',
+'        <type>Currency</type>',
+'        <precision>18</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Per sq ft per month - the offer price</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Lease_Term_Months__c</fullName>',
+'        <label>Lease Term (Months)</label>',
+'        <type>Number</type>',
+'        <precision>5</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>How many months the lease will run</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Lock_In_Period__c</fullName>',
+'        <label>Lock-In Period (Months)</label>',
+'        <type>Number</type>',
+'        <precision>5</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>Lock-in months</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Proposal_Status__c</fullName>',
+'        <label>Proposal Status</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Draft</fullName><label>Draft</label><default>true</default></value>',
+'                <value><fullName>Internal Review</fullName><label>Internal Review</label><default>false</default></value>',
+'                <value><fullName>Sent to Client</fullName><label>Sent to Client</label><default>false</default></value>',
+'                <value><fullName>Client Under Review</fullName><label>Client Under Review</label><default>false</default></value>',
+'                <value><fullName>Accepted</fullName><label>Accepted</label><default>false</default></value>',
+'                <value><fullName>Rejected</fullName><label>Rejected</label><default>false</default></value>',
+'                <value><fullName>Counter Proposal</fullName><label>Counter Proposal</label><default>false</default></value>',
+'                <value><fullName>Expired</fullName><label>Expired</label><default>false</default></value>',
+'                <value><fullName>Withdrawn</fullName><label>Withdrawn</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Counter_Offer_Notes__c</fullName>',
+'        <label>Counter Offer Notes</label>',
+'        <type>LongTextArea</type>',
+'        <length>32768</length>',
+'        <visibleLines>5</visibleLines>',
+'        <required>false</required>',
+'        <description>Landlord or client counter-proposal details</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Expiry_Date__c</fullName>',
+'        <label>Expiry Date</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>When this offer expires</description>',
+'    </fields>',
+'</CustomObject>'
+)
+
+# ── Commission__c ─────────────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Commission__c\Commission__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>Commission</label>',
+'    <pluralLabel>Commissions</pluralLabel>',
+'    <nameField>',
+'        <label>Commission Name</label>',
+'        <type>AutoNumber</type>',
+'        <displayFormat>COM-{0000}</displayFormat>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ReadWrite</sharingModel>',
+'    <description>Total fee earned when a deal closes. Created automatically when Deal Stage = Closed Won.</description>',
+'    <fields>',
+'        <fullName>Deal__c</fullName>',
+'        <label>Deal</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Deal__c</referenceTo>',
+'        <relationshipLabel>Commissions</relationshipLabel>',
+'        <relationshipName>Commissions</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>The closed deal this commission belongs to</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Gross_Commission__c</fullName>',
+'        <label>Gross Commission</label>',
+'        <type>Currency</type>',
+'        <precision>18</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Total fee - typically 2-4% of total lease value</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Split_Pct__c</fullName>',
+'        <label>Split (%)</label>',
+'        <type>Percent</type>',
+'        <precision>5</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>How the gross is divided before individual splits</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Commission_Status__c</fullName>',
+'        <label>Commission Status</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Pending Calculation</fullName><label>Pending Calculation</label><default>true</default></value>',
+'                <value><fullName>Pending Invoice</fullName><label>Pending Invoice</label><default>false</default></value>',
+'                <value><fullName>Invoice Raised</fullName><label>Invoice Raised</label><default>false</default></value>',
+'                <value><fullName>Partially Received</fullName><label>Partially Received</label><default>false</default></value>',
+'                <value><fullName>Fully Received</fullName><label>Fully Received</label><default>false</default></value>',
+'                <value><fullName>Written Off</fullName><label>Written Off</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Invoice_Date__c</fullName>',
+'        <label>Invoice Date</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>When the invoice was raised to the client</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Payment_Due__c</fullName>',
+'        <label>Payment Due</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>When payment is expected from the client</description>',
+'    </fields>',
+'</CustomObject>'
+)
+
+# ── Commission_Split__c (master-detail → Commission__c) ───────────────────────
+New-SFFile "force-app\main\default\objects\Commission_Split__c\Commission_Split__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>Commission Split</label>',
+'    <pluralLabel>Commission Splits</pluralLabel>',
+'    <nameField>',
+'        <label>Commission Split Name</label>',
+'        <type>AutoNumber</type>',
+'        <displayFormat>CSPL-{0000}</displayFormat>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ControlledByParent</sharingModel>',
+'    <description>Each individual broker share. One Commission has many Commission Splits.</description>',
+'    <fields>',
+'        <fullName>Commission__c</fullName>',
+'        <label>Commission</label>',
+'        <type>MasterDetail</type>',
+'        <referenceTo>Commission__c</referenceTo>',
+'        <relationshipLabel>Commission Splits</relationshipLabel>',
+'        <relationshipName>Commission_Splits</relationshipName>',
+'        <relationshipOrder>0</relationshipOrder>',
+'        <writeRequiresMasterRead>false</writeRequiresMasterRead>',
+'        <reparentableMasterDetail>false</reparentableMasterDetail>',
+'        <description>Parent commission record</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Broker__c</fullName>',
+'        <label>Broker</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>User</referenceTo>',
+'        <relationshipLabel>Commission Splits</relationshipLabel>',
+'        <relationshipName>Commission_Splits</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>The individual broker receiving this split</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Split_Amount__c</fullName>',
+'        <label>Split Amount</label>',
+'        <type>Currency</type>',
+'        <precision>18</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Their rupee amount</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Split_Pct__c</fullName>',
+'        <label>Split (%)</label>',
+'        <type>Percent</type>',
+'        <precision>5</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Their percentage of the gross commission</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Payment_Date__c</fullName>',
+'        <label>Payment Date</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>Date the payment was actually made to the broker</description>',
+'    </fields>',
+'</CustomObject>'
+)
+
+# ── GeoSearch_Record__c ───────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\GeoSearch_Record__c\GeoSearch_Record__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>GeoSearch Record</label>',
+'    <pluralLabel>GeoSearch Records</pluralLabel>',
+'    <nameField>',
+'        <label>GeoSearch Record Name</label>',
+'        <type>AutoNumber</type>',
+'        <displayFormat>GSR-{0000}</displayFormat>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ReadWrite</sharingModel>',
+'    <description>Saved map search. Stores radius, filters, and location so brokers can re-run property searches instantly.</description>',
+'    <fields>',
+'        <fullName>Search_Center__c</fullName>',
+'        <label>Search Center</label>',
+'        <type>Location</type>',
+'        <required>false</required>',
+'        <scale>8</scale>',
+'        <description>Map centre point - lat/long</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Radius_km__c</fullName>',
+'        <label>Radius (km)</label>',
+'        <type>Number</type>',
+'        <precision>8</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Search radius in kilometres</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Property_Type_Filter__c</fullName>',
+'        <label>Property Type Filter</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Office</fullName><label>Office</label><default>false</default></value>',
+'                <value><fullName>Retail</fullName><label>Retail</label><default>false</default></value>',
+'                <value><fullName>Industrial</fullName><label>Industrial</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Min_Area__c</fullName>',
+'        <label>Min Area (sqft)</label>',
+'        <type>Number</type>',
+'        <precision>18</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>Minimum space size filter in sq ft</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Max_Rent__c</fullName>',
+'        <label>Max Rent</label>',
+'        <type>Currency</type>',
+'        <precision>18</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Maximum rent per sq ft filter</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Results_Count__c</fullName>',
+'        <label>Results Count</label>',
+'        <type>Number</type>',
+'        <precision>8</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>How many properties matched</description>',
+'    </fields>',
+'</CustomObject>'
+)
+
+# ── Lease__c ──────────────────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Lease__c\Lease__c.object-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <label>Lease</label>',
+'    <pluralLabel>Leases</pluralLabel>',
+'    <nameField>',
+'        <label>Lease Name</label>',
+'        <type>AutoNumber</type>',
+'        <displayFormat>LSE-{0000}</displayFormat>',
+'    </nameField>',
+'    <deploymentStatus>Deployed</deploymentStatus>',
+'    <sharingModel>ReadWrite</sharingModel>',
+'    <description>The final signed agreement. Created automatically when a Proposal is accepted.</description>',
+'    <fields>',
+'        <fullName>Tenant__c</fullName>',
+'        <label>Tenant</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Account</referenceTo>',
+'        <relationshipLabel>Leases (Tenant)</relationshipLabel>',
+'        <relationshipName>Tenant_Leases</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>The company taking the lease</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Property__c</fullName>',
+'        <label>Property</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Property__c</referenceTo>',
+'        <relationshipLabel>Leases</relationshipLabel>',
+'        <relationshipName>Leases</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>The building</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Space__c</fullName>',
+'        <label>Space</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Space__c</referenceTo>',
+'        <relationshipLabel>Leases</relationshipLabel>',
+'        <relationshipName>Leases</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>The specific floor or unit</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Deal__c</fullName>',
+'        <label>Deal</label>',
+'        <type>Lookup</type>',
+'        <referenceTo>Deal__c</referenceTo>',
+'        <relationshipLabel>Leases</relationshipLabel>',
+'        <relationshipName>Leases</relationshipName>',
+'        <required>false</required>',
+'        <deleteConstraint>SetNull</deleteConstraint>',
+'        <description>The deal this lease was created from</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Lease_Start__c</fullName>',
+'        <label>Lease Start</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>Commencement date</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Lease_End__c</fullName>',
+'        <label>Lease End</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>Expiry date</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Monthly_Rent__c</fullName>',
+'        <label>Monthly Rent</label>',
+'        <type>Currency</type>',
+'        <precision>18</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Agreed monthly amount</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Escalation_Pct__c</fullName>',
+'        <label>Escalation (%)</label>',
+'        <type>Percent</type>',
+'        <precision>5</precision>',
+'        <scale>2</scale>',
+'        <required>false</required>',
+'        <description>Annual rent escalation percentage</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>DocuSign_Status__c</fullName>',
+'        <label>DocuSign Status</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Not Sent</fullName><label>Not Sent</label><default>true</default></value>',
+'                <value><fullName>Sent for Signature</fullName><label>Sent for Signature</label><default>false</default></value>',
+'                <value><fullName>Viewed by Signer</fullName><label>Viewed by Signer</label><default>false</default></value>',
+'                <value><fullName>Partially Signed</fullName><label>Partially Signed</label><default>false</default></value>',
+'                <value><fullName>Fully Executed</fullName><label>Fully Executed</label><default>false</default></value>',
+'                <value><fullName>Declined</fullName><label>Declined</label><default>false</default></value>',
+'                <value><fullName>Voided</fullName><label>Voided</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Lease_Status__c</fullName>',
+'        <label>Lease Status</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Draft</fullName><label>Draft</label><default>true</default></value>',
+'                <value><fullName>Active</fullName><label>Active</label><default>false</default></value>',
+'                <value><fullName>Expiring Soon</fullName><label>Expiring Soon (90 days)</label><default>false</default></value>',
+'                <value><fullName>Expired</fullName><label>Expired</label><default>false</default></value>',
+'                <value><fullName>Renewed</fullName><label>Renewed</label><default>false</default></value>',
+'                <value><fullName>Terminated Early</fullName><label>Terminated Early</label><default>false</default></value>',
+'                <value><fullName>Disputed</fullName><label>Disputed</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Days_to_Expiry__c</fullName>',
+'        <label>Days to Expiry</label>',
+'        <type>Number</type>',
+'        <precision>18</precision>',
+'        <scale>0</scale>',
+'        <required>false</required>',
+'        <description>Days remaining until lease expires - updated by Scheduled Flow</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Renewal_Status__c</fullName>',
+'        <label>Renewal Status</label>',
+'        <type>Picklist</type>',
+'        <required>false</required>',
+'        <valueSet>',
+'            <valueSetDefinition>',
+'                <sorted>false</sorted>',
+'                <value><fullName>Not Yet Due</fullName><label>Not Yet Due</label><default>true</default></value>',
+'                <value><fullName>Due for Review</fullName><label>Due for Review</label><default>false</default></value>',
+'                <value><fullName>In Discussion</fullName><label>In Discussion</label><default>false</default></value>',
+'                <value><fullName>Offer Sent</fullName><label>Offer Sent</label><default>false</default></value>',
+'                <value><fullName>Renewed</fullName><label>Renewed</label><default>false</default></value>',
+'                <value><fullName>Not Renewing</fullName><label>Not Renewing</label><default>false</default></value>',
+'                <value><fullName>Vacating</fullName><label>Vacating</label><default>false</default></value>',
+'            </valueSetDefinition>',
+'        </valueSet>',
+'    </fields>',
+'    <fields>',
+'        <fullName>Next_Escalation_Date__c</fullName>',
+'        <label>Next Escalation Date</label>',
+'        <type>Date</type>',
+'        <required>false</required>',
+'        <description>When rent escalation next applies per contract</description>',
+'    </fields>',
+'    <fields>',
+'        <fullName>FM_Contract_Active__c</fullName>',
+'        <label>FM Contract Active</label>',
+'        <type>Checkbox</type>',
+'        <defaultValue>false</defaultValue>',
+'        <description>Whether JLL is managing the facility post-lease</description>',
+'    </fields>',
+'</CustomObject>'
+)
+
+Write-Host "   Custom objects written." -ForegroundColor Green
+
+# =============================================================================
+# [3/5] STANDARD OBJECT CUSTOM FIELDS
+# NOTE: Activity/Task fields must go in objects/Activity/fields/
+# Contact and Lead fields go in their own folders
+# =============================================================================
+Write-Host "[3/5] Writing standard object custom fields..." -ForegroundColor Yellow
+
+# ── Lead custom fields ────────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Lead\fields\Required_Area_sqft__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Required_Area_sqft__c</fullName>',
+'    <label>Required Area (sqft)</label>',
+'    <type>Number</type>',
+'    <precision>18</precision>',
+'    <scale>0</scale>',
+'    <required>false</required>',
+'    <description>Office space needed in sq ft e.g. 10000</description>',
+'</CustomField>'
+)
+
+New-SFFile "force-app\main\default\objects\Lead\fields\Monthly_Budget__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Monthly_Budget__c</fullName>',
+'    <label>Monthly Budget</label>',
+'    <type>Currency</type>',
+'    <precision>18</precision>',
+'    <scale>2</scale>',
+'    <required>false</required>',
+'    <description>Monthly budget e.g. 500000</description>',
+'</CustomField>'
+)
+
+New-SFFile "force-app\main\default\objects\Lead\fields\Preferred_Location__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Preferred_Location__c</fullName>',
+'    <label>Preferred Location</label>',
+'    <type>Text</type>',
+'    <length>255</length>',
+'    <required>false</required>',
+'    <description>Preferred city or micromarket e.g. Gurgaon</description>',
+'</CustomField>'
+)
+
+New-SFFile "force-app\main\default\objects\Lead\fields\Lease_Type__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Lease_Type__c</fullName>',
+'    <label>Lease Type</label>',
+'    <type>Picklist</type>',
+'    <required>false</required>',
+'    <valueSet>',
+'        <valueSetDefinition>',
+'            <sorted>false</sorted>',
+'            <value><fullName>Direct Lease</fullName><label>Direct Lease</label><default>false</default></value>',
+'            <value><fullName>Sublease</fullName><label>Sublease</label><default>false</default></value>',
+'            <value><fullName>Co-working</fullName><label>Co-working</label><default>false</default></value>',
+'            <value><fullName>Revenue Sharing</fullName><label>Revenue Sharing</label><default>false</default></value>',
+'            <value><fullName>Own Building</fullName><label>Own Building</label><default>false</default></value>',
+'            <value><fullName>Managed Office</fullName><label>Managed Office</label><default>false</default></value>',
+'        </valueSetDefinition>',
+'    </valueSet>',
+'</CustomField>'
+)
+
+New-SFFile "force-app\main\default\objects\Lead\fields\Property_Type__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Property_Type__c</fullName>',
+'    <label>Property Type</label>',
+'    <type>Picklist</type>',
+'    <required>false</required>',
+'    <valueSet>',
+'        <valueSetDefinition>',
+'            <sorted>false</sorted>',
+'            <value><fullName>Grade A Office</fullName><label>Grade A Office</label><default>false</default></value>',
+'            <value><fullName>Grade B Office</fullName><label>Grade B Office</label><default>false</default></value>',
+'            <value><fullName>Co-working</fullName><label>Co-working</label><default>false</default></value>',
+'            <value><fullName>Retail</fullName><label>Retail</label><default>false</default></value>',
+'            <value><fullName>Industrial</fullName><label>Industrial</label><default>false</default></value>',
+'            <value><fullName>Warehouse</fullName><label>Warehouse</label><default>false</default></value>',
+'            <value><fullName>Mixed Use</fullName><label>Mixed Use</label><default>false</default></value>',
+'        </valueSetDefinition>',
+'    </valueSet>',
+'</CustomField>'
+)
+
+New-SFFile "force-app\main\default\objects\Lead\fields\Timeline__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Timeline__c</fullName>',
+'    <label>Timeline</label>',
+'    <type>Picklist</type>',
+'    <required>false</required>',
+'    <valueSet>',
+'        <valueSetDefinition>',
+'            <sorted>false</sorted>',
+'            <value><fullName>Immediate (0-30 days)</fullName><label>Immediate (0-30 days)</label><default>false</default></value>',
+'            <value><fullName>1-3 months</fullName><label>1-3 months</label><default>false</default></value>',
+'            <value><fullName>3-6 months</fullName><label>3-6 months</label><default>false</default></value>',
+'            <value><fullName>6-12 months</fullName><label>6-12 months</label><default>false</default></value>',
+'            <value><fullName>12+ months</fullName><label>12+ months</label><default>false</default></value>',
+'            <value><fullName>Flexible</fullName><label>Flexible</label><default>false</default></value>',
+'        </valueSetDefinition>',
+'    </valueSet>',
+'</CustomField>'
+)
+
+# ── Contact custom fields ─────────────────────────────────────────────────────
+New-SFFile "force-app\main\default\objects\Contact\fields\Contact_Type__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Contact_Type__c</fullName>',
+'    <label>Contact Type</label>',
+'    <type>Picklist</type>',
+'    <required>false</required>',
+'    <valueSet>',
+'        <valueSetDefinition>',
+'            <sorted>false</sorted>',
+'            <value><fullName>Decision Maker</fullName><label>Decision Maker</label><default>false</default></value>',
+'            <value><fullName>Key Influencer</fullName><label>Key Influencer</label><default>false</default></value>',
+'            <value><fullName>End User</fullName><label>End User</label><default>false</default></value>',
+'            <value><fullName>Finance Approver</fullName><label>Finance Approver</label><default>false</default></value>',
+'            <value><fullName>Facilities Manager</fullName><label>Facilities Manager</label><default>false</default></value>',
+'            <value><fullName>IT / Admin</fullName><label>IT / Admin</label><default>false</default></value>',
+'        </valueSetDefinition>',
+'    </valueSet>',
+'</CustomField>'
+)
+
+New-SFFile "force-app\main\default\objects\Contact\fields\Preferred_Contact_Method__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Preferred_Contact_Method__c</fullName>',
+'    <label>Preferred Contact Method</label>',
+'    <type>Picklist</type>',
+'    <required>false</required>',
+'    <valueSet>',
+'        <valueSetDefinition>',
+'            <sorted>false</sorted>',
+'            <value><fullName>Phone</fullName><label>Phone</label><default>false</default></value>',
+'            <value><fullName>Email</fullName><label>Email</label><default>false</default></value>',
+'            <value><fullName>WhatsApp</fullName><label>WhatsApp</label><default>false</default></value>',
+'            <value><fullName>In Person</fullName><label>In Person</label><default>false</default></value>',
+'        </valueSetDefinition>',
+'    </valueSet>',
+'</CustomField>'
+)
+
+New-SFFile "force-app\main\default\objects\Contact\fields\Last_Meeting_Date__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Last_Meeting_Date__c</fullName>',
+'    <label>Last Meeting Date</label>',
+'    <type>Date</type>',
+'    <required>false</required>',
+'    <description>Auto-updated by Flow when a meeting Event is created</description>',
+'</CustomField>'
+)
+
+New-SFFile "force-app\main\default\objects\Contact\fields\Last_Activity_Date__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Last_Activity_Date__c</fullName>',
+'    <label>Last Activity Date</label>',
+'    <type>Date</type>',
+'    <required>false</required>',
+'    <description>Updated by Flow/Trigger when activities are logged</description>',
+'</CustomField>'
+)
+
+New-SFFile "force-app\main\default\objects\Contact\fields\Total_Activities__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Total_Activities__c</fullName>',
+'    <label>Total Activities</label>',
+'    <type>Number</type>',
+'    <precision>8</precision>',
+'    <scale>0</scale>',
+'    <required>false</required>',
+'    <defaultValue>0</defaultValue>',
+'    <description>Incremented by Apex Trigger on Task insert</description>',
+'</CustomField>'
+)
+
+# ── Activity (Task) custom field ──────────────────────────────────────────────
+# NOTE: Activity object is the correct path for Task custom fields
+# This is the ONE field that can be deployed via CLI on Activity object
+New-SFFile "force-app\main\default\objects\Activity\fields\Call_Outcome__c.field-meta.xml" @(
+'<?xml version="1.0" encoding="UTF-8"?>',
+'<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">',
+'    <fullName>Call_Outcome__c</fullName>',
+'    <label>Call Outcome</label>',
+'    <type>Picklist</type>',
+'    <required>false</required>',
+'    <valueSet>',
+'        <valueSetDefinition>',
+'            <sorted>false</sorted>',
+'            <value><fullName>Very Interested</fullName><label>Very Interested</label><default>false</default></value>',
+'            <value><fullName>Interested</fullName><label>Interested</label><default>false</default></value>',
+'            <value><fullName>Need More Options</fullName><label>Need More Options</label><default>false</default></value>',
+'            <value><fullName>Price Negotiation</fullName><label>Price Negotiation</label><default>false</default></value>',
+'            <value><fullName>Not Interested</fullName><label>Not Interested</label><default>false</default></value>',
+'            <value><fullName>Call Back Later</fullName><label>Call Back Later</label><default>false</default></value>',
+'            <value><fullName>Lost to Competitor</fullName><label>Lost to Competitor</label><default>false</default></value>',
+'        </valueSetDefinition>',
+'    </valueSet>',
+'</CustomField>'
+)
+
+Write-Host "   Standard object fields written." -ForegroundColor Green
+
+# =============================================================================
+# [4/5] DEPLOY - 3 phases in correct dependency order
+# =============================================================================
+Write-Host ""
+Write-Host "[4/5] DEPLOYING to org: $ORG" -ForegroundColor Yellow
+Write-Host ""
+
+# Phase A: Independent custom objects (no lookups to other custom objects)
+Write-Host "   Phase A: Property, Deal, GeoSearch, Space_Requirement..." -ForegroundColor Cyan
+sf project deploy start `
+    --source-dir "force-app\main\default\objects\Property__c" `
+    --source-dir "force-app\main\default\objects\Deal__c" `
+    --source-dir "force-app\main\default\objects\GeoSearch_Record__c" `
+    --source-dir "force-app\main\default\objects\Space_Requirement__c" `
+    --target-org $ORG `
+    --wait 20
+
+Write-Host ""
+Write-Host "   Phase B: Space__c (master-detail needs Property to exist first)..." -ForegroundColor Cyan
+sf project deploy start `
+    --source-dir "force-app\main\default\objects\Space__c" `
+    --target-org $ORG `
+    --wait 20
+
+Write-Host ""
+Write-Host "   Phase C: Commission__c (needs Deal)..." -ForegroundColor Cyan
+sf project deploy start `
+    --source-dir "force-app\main\default\objects\Commission__c" `
+    --target-org $ORG `
+    --wait 20
+
+Write-Host ""
+Write-Host "   Phase D: Availability, Tour, Proposal, Commission_Split, Lease..." -ForegroundColor Cyan
+sf project deploy start `
+    --source-dir "force-app\main\default\objects\Availability__c" `
+    --source-dir "force-app\main\default\objects\Tour__c" `
+    --source-dir "force-app\main\default\objects\Proposal__c" `
+    --source-dir "force-app\main\default\objects\Commission_Split__c" `
+    --source-dir "force-app\main\default\objects\Lease__c" `
+    --target-org $ORG `
+    --wait 20
+
+Write-Host ""
+Write-Host "   Phase D: Standard object fields (Lead, Contact)..." -ForegroundColor Cyan
+sf project deploy start `
+    --source-dir "force-app\main\default\objects\Lead" `
+    --source-dir "force-app\main\default\objects\Contact" `
+    --target-org $ORG `
+    --wait 20
+
+Write-Host ""
+Write-Host "   Phase E: Activity (Task) custom field..." -ForegroundColor Cyan
+sf project deploy start `
+    --source-dir "force-app\main\default\objects\Activity" `
+    --target-org $ORG `
+    --wait 20
+
+# =============================================================================
+# [5/5] SUMMARY
+# =============================================================================
+Write-Host ""
+Write-Host "========================================================" -ForegroundColor Green
+Write-Host "  PHASE 1 DEPLOYMENT COMPLETE" -ForegroundColor Green
+Write-Host "========================================================" -ForegroundColor Green
+Write-Host ""
+Write-Host "  CUSTOM OBJECTS CREATED (11):" -ForegroundColor White
+Write-Host "    Property__c       - Buildings and land parcels" -ForegroundColor Gray
+Write-Host "    Space__c          - Leasable units inside Properties" -ForegroundColor Gray
+Write-Host "    Deal__c           - CRE pipeline deals" -ForegroundColor Gray
+Write-Host "    Space_Requirement__c - Client space wishlist" -ForegroundColor Gray
+Write-Host "    Availability__c   - When spaces are free" -ForegroundColor Gray
+Write-Host "    Tour__c           - Site visits" -ForegroundColor Gray
+Write-Host "    Proposal__c       - Formal offers" -ForegroundColor Gray
+Write-Host "    Lease__c          - Signed agreements" -ForegroundColor Gray
+Write-Host "    Commission__c     - Deal fees" -ForegroundColor Gray
+Write-Host "    Commission_Split__c - Per-broker fee splits" -ForegroundColor Gray
+Write-Host "    GeoSearch_Record__c - Saved map searches" -ForegroundColor Gray
+Write-Host ""
+Write-Host "  STANDARD OBJECT FIELDS:" -ForegroundColor White
+Write-Host "    Lead (6 fields)     - Required_Area_sqft, Monthly_Budget," -ForegroundColor Gray
+Write-Host "                          Preferred_Location, Lease_Type," -ForegroundColor Gray
+Write-Host "                          Property_Type, Timeline" -ForegroundColor Gray
+Write-Host "    Contact (5 fields)  - Contact_Type, Preferred_Contact_Method," -ForegroundColor Gray
+Write-Host "                          Last_Meeting_Date, Last_Activity_Date," -ForegroundColor Gray
+Write-Host "                          Total_Activities" -ForegroundColor Gray
+Write-Host "    Activity (1 field)  - Call_Outcome__c" -ForegroundColor Gray
+Write-Host ""
+Write-Host "  NEXT: Add these to page layouts in Setup > Object Manager" -ForegroundColor Yellow
+Write-Host "  THEN: Phase 2 - Validation Rules, Flows, and Apex Triggers" -ForegroundColor Yellow
+Write-Host ""

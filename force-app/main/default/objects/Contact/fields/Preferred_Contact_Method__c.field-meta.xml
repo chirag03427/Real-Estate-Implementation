@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Preferred_Contact_Method__c</fullName>
+    <label>Preferred Contact Method</label>
+    <type>Picklist</type>
+    <required>false</required>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Phone</fullName><label>Phone</label><default>false</default></value>
+            <value><fullName>Email</fullName><label>Email</label><default>false</default></value>
+            <value><fullName>WhatsApp</fullName><label>WhatsApp</label><default>false</default></value>
+            <value><fullName>In Person</fullName><label>In Person</label><default>false</default></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

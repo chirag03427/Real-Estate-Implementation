@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Tour</label>
+    <pluralLabel>Tours</pluralLabel>
+    <nameField>
+        <label>Tour Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>TOUR-{0000}</displayFormat>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>Records every property site visit - date, spaces shown, attendees, and feedback.</description>
+    <fields>
+        <fullName>Deal__c</fullName>
+        <label>Deal</label>
+        <type>Lookup</type>
+        <referenceTo>Deal__c</referenceTo>
+        <relationshipLabel>Tours</relationshipLabel>
+        <relationshipName>Tours</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>Which deal this tour belongs to</description>
+    </fields>
+    <fields>
+        <fullName>Tour_Date__c</fullName>
+        <label>Tour Date</label>
+        <type>DateTime</type>
+        <required>false</required>
+        <description>Scheduled date and time of the visit</description>
+    </fields>
+    <fields>
+        <fullName>Spaces_Shown__c</fullName>
+        <label>Spaces Shown</label>
+        <type>LongTextArea</type>
+        <length>32768</length>
+        <visibleLines>3</visibleLines>
+        <required>false</required>
+        <description>Which specific units were toured</description>
+    </fields>
+    <fields>
+        <fullName>Attendees__c</fullName>
+        <label>Attendees</label>
+        <type>Text</type>
+        <length>255</length>
+        <required>false</required>
+        <description>Client contacts who attended the visit</description>
+    </fields>
+    <fields>
+        <fullName>Client_Feedback__c</fullName>
+        <label>Client Feedback</label>
+        <type>LongTextArea</type>
+        <length>32768</length>
+        <visibleLines>5</visibleLines>
+        <required>false</required>
+        <description>Broker notes on client reaction and comments</description>
+    </fields>
+    <fields>
+        <fullName>Tour_Outcome__c</fullName>
+        <label>Tour Outcome</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Very Interested</fullName><label>Very Interested</label><default>false</default></value>
+                <value><fullName>Interested</fullName><label>Interested</label><default>false</default></value>
+                <value><fullName>Need More Options</fullName><label>Need More Options</label><default>false</default></value>
+                <value><fullName>Not Interested</fullName><label>Not Interested</label><default>false</default></value>
+                <value><fullName>Second Visit Required</fullName><label>Second Visit Required</label><default>false</default></value>
+                <value><fullName>Shortlisted</fullName><label>Shortlisted</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Follow_Up_Date__c</fullName>
+        <label>Follow Up Date</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>When the broker will follow up after the tour</description>
+    </fields>
+</CustomObject>

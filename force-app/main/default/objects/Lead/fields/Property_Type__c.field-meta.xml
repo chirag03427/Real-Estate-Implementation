@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Property_Type__c</fullName>
+    <label>Property Type</label>
+    <type>Picklist</type>
+    <required>false</required>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Grade A Office</fullName><label>Grade A Office</label><default>false</default></value>
+            <value><fullName>Grade B Office</fullName><label>Grade B Office</label><default>false</default></value>
+            <value><fullName>Co-working</fullName><label>Co-working</label><default>false</default></value>
+            <value><fullName>Retail</fullName><label>Retail</label><default>false</default></value>
+            <value><fullName>Industrial</fullName><label>Industrial</label><default>false</default></value>
+            <value><fullName>Warehouse</fullName><label>Warehouse</label><default>false</default></value>
+            <value><fullName>Mixed Use</fullName><label>Mixed Use</label><default>false</default></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

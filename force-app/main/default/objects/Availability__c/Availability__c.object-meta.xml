@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Availability</label>
+    <pluralLabel>Availabilities</pluralLabel>
+    <nameField>
+        <label>Availability Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>AVL-{0000}</displayFormat>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>Records when a Space is free. Brokers check Availability to know what is on the market.</description>
+    <fields>
+        <fullName>Space__c</fullName>
+        <label>Space</label>
+        <type>Lookup</type>
+        <referenceTo>Space__c</referenceTo>
+        <relationshipLabel>Availabilities</relationshipLabel>
+        <relationshipName>Availabilities</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>Which unit is available</description>
+    </fields>
+    <fields>
+        <fullName>Available_From__c</fullName>
+        <label>Available From</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>When the space becomes free</description>
+    </fields>
+    <fields>
+        <fullName>Asking_Price__c</fullName>
+        <label>Asking Price</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Listed price for this availability</description>
+    </fields>
+    <fields>
+        <fullName>Availability_Status__c</fullName>
+        <label>Availability Status</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Available Now</fullName><label>Available Now</label><default>true</default></value>
+                <value><fullName>Available From Date</fullName><label>Available From Date</label><default>false</default></value>
+                <value><fullName>Under Offer</fullName><label>Under Offer</label><default>false</default></value>
+                <value><fullName>Leased</fullName><label>Leased</label><default>false</default></value>
+                <value><fullName>Withdrawn</fullName><label>Withdrawn</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+</CustomObject>

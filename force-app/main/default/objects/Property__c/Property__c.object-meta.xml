@@ -1,0 +1,90 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Property</label>
+    <pluralLabel>Properties</pluralLabel>
+    <nameField>
+        <label>Property Name</label>
+        <type>Text</type>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>Core object. Every building or land parcel. Stores address, type, size, GPS coordinates, and owner.</description>
+    <fields>
+        <fullName>Property_Type__c</fullName>
+        <label>Property Type</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Grade A Office</fullName><label>Grade A Office</label><default>false</default></value>
+                <value><fullName>Grade B Office</fullName><label>Grade B Office</label><default>false</default></value>
+                <value><fullName>Tech Park</fullName><label>Tech Park</label><default>false</default></value>
+                <value><fullName>Co-working</fullName><label>Co-working</label><default>false</default></value>
+                <value><fullName>Retail</fullName><label>Retail</label><default>false</default></value>
+                <value><fullName>Warehouse</fullName><label>Warehouse</label><default>false</default></value>
+                <value><fullName>Industrial</fullName><label>Industrial</label><default>false</default></value>
+                <value><fullName>Data Centre</fullName><label>Data Centre</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Total_Area_sqft__c</fullName>
+        <label>Total Area (sqft)</label>
+        <type>Number</type>
+        <precision>18</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>Total building floor plate in sq ft</description>
+    </fields>
+    <fields>
+        <fullName>GPS_Location__c</fullName>
+        <label>GPS Location</label>
+        <type>Location</type>
+        <required>false</required>
+        <scale>8</scale>
+        <description>Lat/Long - powers GeoSearch radius search</description>
+    </fields>
+    <fields>
+        <fullName>Owner_Account__c</fullName>
+        <label>Owner Account</label>
+        <type>Lookup</type>
+        <referenceTo>Account</referenceTo>
+        <relationshipLabel>Properties</relationshipLabel>
+        <relationshipName>Properties</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>The landlord or property owner company</description>
+    </fields>
+    <fields>
+        <fullName>Status__c</fullName>
+        <label>Status</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Active</fullName><label>Active</label><default>true</default></value>
+                <value><fullName>Off Market</fullName><label>Off Market</label><default>false</default></value>
+                <value><fullName>Under Construction</fullName><label>Under Construction</label><default>false</default></value>
+                <value><fullName>Sold</fullName><label>Sold</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Total_Vacant_Area__c</fullName>
+        <label>Total Vacant Area (sqft)</label>
+        <type>Number</type>
+        <precision>18</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>Roll-up of all vacant Space areas - auto-updated by Apex Trigger</description>
+    </fields>
+    <fields>
+        <fullName>Last_Deal_Date__c</fullName>
+        <label>Last Deal Date</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>Auto-updated when a deal closes on this property</description>
+    </fields>
+</CustomObject>

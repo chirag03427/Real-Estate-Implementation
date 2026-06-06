@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Call_Outcome__c</fullName>
+    <label>Call Outcome</label>
+    <type>Picklist</type>
+    <required>false</required>
+    <valueSet>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value><fullName>Very Interested</fullName><label>Very Interested</label><default>false</default></value>
+            <value><fullName>Interested</fullName><label>Interested</label><default>false</default></value>
+            <value><fullName>Need More Options</fullName><label>Need More Options</label><default>false</default></value>
+            <value><fullName>Price Negotiation</fullName><label>Price Negotiation</label><default>false</default></value>
+            <value><fullName>Not Interested</fullName><label>Not Interested</label><default>false</default></value>
+            <value><fullName>Call Back Later</fullName><label>Call Back Later</label><default>false</default></value>
+            <value><fullName>Lost to Competitor</fullName><label>Lost to Competitor</label><default>false</default></value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

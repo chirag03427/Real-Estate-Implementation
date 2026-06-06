@@ -1,0 +1,68 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Space</label>
+    <pluralLabel>Spaces</pluralLabel>
+    <nameField>
+        <label>Space Name</label>
+        <type>Text</type>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ControlledByParent</sharingModel>
+    <description>An individual leasable unit inside a Property. One Property has many Spaces.</description>
+    <fields>
+        <fullName>Property__c</fullName>
+        <label>Property</label>
+        <type>MasterDetail</type>
+        <referenceTo>Property__c</referenceTo>
+        <relationshipLabel>Spaces</relationshipLabel>
+        <relationshipName>Spaces</relationshipName>
+        <relationshipOrder>0</relationshipOrder>
+        <writeRequiresMasterRead>false</writeRequiresMasterRead>
+        <reparentableMasterDetail>false</reparentableMasterDetail>
+        <description>Parent building</description>
+    </fields>
+    <fields>
+        <fullName>Floor__c</fullName>
+        <label>Floor</label>
+        <type>Number</type>
+        <precision>4</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>Which floor</description>
+    </fields>
+    <fields>
+        <fullName>Area_sqft__c</fullName>
+        <label>Area (sqft)</label>
+        <type>Number</type>
+        <precision>18</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>Size of this specific unit in sq ft</description>
+    </fields>
+    <fields>
+        <fullName>Asking_Rent__c</fullName>
+        <label>Asking Rent</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Per sq ft per month asking price</description>
+    </fields>
+    <fields>
+        <fullName>Space_Status__c</fullName>
+        <label>Space Status</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Vacant</fullName><label>Vacant</label><default>true</default></value>
+                <value><fullName>Under Offer</fullName><label>Under Offer</label><default>false</default></value>
+                <value><fullName>Leased</fullName><label>Leased</label><default>false</default></value>
+                <value><fullName>Reserved</fullName><label>Reserved</label><default>false</default></value>
+                <value><fullName>Under Renovation</fullName><label>Under Renovation</label><default>false</default></value>
+                <value><fullName>Off Market</fullName><label>Off Market</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+</CustomObject>

@@ -1,0 +1,61 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Commission Split</label>
+    <pluralLabel>Commission Splits</pluralLabel>
+    <nameField>
+        <label>Commission Split Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>CSPL-{0000}</displayFormat>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ControlledByParent</sharingModel>
+    <description>Each individual broker share. One Commission has many Commission Splits.</description>
+    <fields>
+        <fullName>Commission__c</fullName>
+        <label>Commission</label>
+        <type>MasterDetail</type>
+        <referenceTo>Commission__c</referenceTo>
+        <relationshipLabel>Commission Splits</relationshipLabel>
+        <relationshipName>Commission_Splits</relationshipName>
+        <relationshipOrder>0</relationshipOrder>
+        <writeRequiresMasterRead>false</writeRequiresMasterRead>
+        <reparentableMasterDetail>false</reparentableMasterDetail>
+        <description>Parent commission record</description>
+    </fields>
+    <fields>
+        <fullName>Broker__c</fullName>
+        <label>Broker</label>
+        <type>Lookup</type>
+        <referenceTo>User</referenceTo>
+        <relationshipLabel>Commission Splits</relationshipLabel>
+        <relationshipName>Commission_Splits</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>The individual broker receiving this split</description>
+    </fields>
+    <fields>
+        <fullName>Split_Amount__c</fullName>
+        <label>Split Amount</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Their rupee amount</description>
+    </fields>
+    <fields>
+        <fullName>Split_Pct__c</fullName>
+        <label>Split (%)</label>
+        <type>Percent</type>
+        <precision>5</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Their percentage of the gross commission</description>
+    </fields>
+    <fields>
+        <fullName>Payment_Date__c</fullName>
+        <label>Payment Date</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>Date the payment was actually made to the broker</description>
+    </fields>
+</CustomObject>

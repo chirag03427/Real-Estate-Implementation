@@ -1,0 +1,73 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Commission</label>
+    <pluralLabel>Commissions</pluralLabel>
+    <nameField>
+        <label>Commission Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>COM-{0000}</displayFormat>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>Total fee earned when a deal closes. Created automatically when Deal Stage = Closed Won.</description>
+    <fields>
+        <fullName>Deal__c</fullName>
+        <label>Deal</label>
+        <type>Lookup</type>
+        <referenceTo>Deal__c</referenceTo>
+        <relationshipLabel>Commissions</relationshipLabel>
+        <relationshipName>Commissions</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>The closed deal this commission belongs to</description>
+    </fields>
+    <fields>
+        <fullName>Gross_Commission__c</fullName>
+        <label>Gross Commission</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Total fee - typically 2-4% of total lease value</description>
+    </fields>
+    <fields>
+        <fullName>Split_Pct__c</fullName>
+        <label>Split (%)</label>
+        <type>Percent</type>
+        <precision>5</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>How the gross is divided before individual splits</description>
+    </fields>
+    <fields>
+        <fullName>Commission_Status__c</fullName>
+        <label>Commission Status</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Pending Calculation</fullName><label>Pending Calculation</label><default>true</default></value>
+                <value><fullName>Pending Invoice</fullName><label>Pending Invoice</label><default>false</default></value>
+                <value><fullName>Invoice Raised</fullName><label>Invoice Raised</label><default>false</default></value>
+                <value><fullName>Partially Received</fullName><label>Partially Received</label><default>false</default></value>
+                <value><fullName>Fully Received</fullName><label>Fully Received</label><default>false</default></value>
+                <value><fullName>Written Off</fullName><label>Written Off</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Invoice_Date__c</fullName>
+        <label>Invoice Date</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>When the invoice was raised to the client</description>
+    </fields>
+    <fields>
+        <fullName>Payment_Due__c</fullName>
+        <label>Payment Due</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>When payment is expected from the client</description>
+    </fields>
+</CustomObject>

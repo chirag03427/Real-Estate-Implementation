@@ -1,0 +1,85 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Deal</label>
+    <pluralLabel>Deals</pluralLabel>
+    <nameField>
+        <label>Deal Name</label>
+        <type>Text</type>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>The CRE-specific pipeline record. Tracks the active transaction from first enquiry to close.</description>
+    <fields>
+        <fullName>Deal_Stage__c</fullName>
+        <label>Deal Stage</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Prospecting</fullName><label>Prospecting</label><default>true</default></value>
+                <value><fullName>Requirement Captured</fullName><label>Requirement Captured</label><default>false</default></value>
+                <value><fullName>Property Matching</fullName><label>Property Matching</label><default>false</default></value>
+                <value><fullName>Tour Scheduled</fullName><label>Tour Scheduled</label><default>false</default></value>
+                <value><fullName>Tour Completed</fullName><label>Tour Completed</label><default>false</default></value>
+                <value><fullName>Proposal Sent</fullName><label>Proposal Sent</label><default>false</default></value>
+                <value><fullName>Negotiation</fullName><label>Negotiation</label><default>false</default></value>
+                <value><fullName>Legal &amp; Documentation</fullName><label>Legal &amp; Documentation</label><default>false</default></value>
+                <value><fullName>Closed Won</fullName><label>Closed Won</label><default>false</default></value>
+                <value><fullName>Closed Lost</fullName><label>Closed Lost</label><default>false</default></value>
+                <value><fullName>On Hold</fullName><label>On Hold</label><default>false</default></value>
+                <value><fullName>Closed - On Hold</fullName><label>Closed - On Hold</label><default>false</default></value>
+                <value><fullName>Closed - Duplicate</fullName><label>Closed - Duplicate</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Deal_Type__c</fullName>
+        <label>Deal Type</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Lease</fullName><label>Lease</label><default>false</default></value>
+                <value><fullName>Sale</fullName><label>Sale</label><default>false</default></value>
+                <value><fullName>Sublease</fullName><label>Sublease</label><default>false</default></value>
+                <value><fullName>Renewal</fullName><label>Renewal</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Expected_Close_Date__c</fullName>
+        <label>Expected Close Date</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>Target completion date for pipeline forecasting</description>
+    </fields>
+    <fields>
+        <fullName>Deal_Value__c</fullName>
+        <label>Deal Value</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Total lease value or sale price</description>
+    </fields>
+    <fields>
+        <fullName>Probability__c</fullName>
+        <label>Probability (%)</label>
+        <type>Percent</type>
+        <precision>5</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Win probability - auto-calculated by stage</description>
+    </fields>
+    <fields>
+        <fullName>Commission_Rate__c</fullName>
+        <label>Commission Rate (%)</label>
+        <type>Percent</type>
+        <precision>5</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Commission percentage typically 2-4% of total lease value</description>
+    </fields>
+</CustomObject>

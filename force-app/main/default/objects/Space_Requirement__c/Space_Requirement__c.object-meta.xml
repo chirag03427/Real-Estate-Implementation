@@ -1,0 +1,93 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Space Requirement</label>
+    <pluralLabel>Space Requirements</pluralLabel>
+    <nameField>
+        <label>Space Requirement Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>SR-{0000}</displayFormat>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>Prospect detailed space requirement. Created from the Lead. Feeds GeoSearch matching.</description>
+    <fields>
+        <fullName>Min_Size__c</fullName>
+        <label>Min Size (sqft)</label>
+        <type>Number</type>
+        <precision>18</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>Minimum area acceptable in sq ft</description>
+    </fields>
+    <fields>
+        <fullName>Max_Size__c</fullName>
+        <label>Max Size (sqft)</label>
+        <type>Number</type>
+        <precision>18</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>Maximum area acceptable in sq ft</description>
+    </fields>
+    <fields>
+        <fullName>Budget_Min__c</fullName>
+        <label>Budget Min</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Minimum monthly budget</description>
+    </fields>
+    <fields>
+        <fullName>Budget_Max__c</fullName>
+        <label>Budget Max</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Maximum monthly budget</description>
+    </fields>
+    <fields>
+        <fullName>Preferred_Micromarket__c</fullName>
+        <label>Preferred Micromarket</label>
+        <type>Text</type>
+        <length>255</length>
+        <required>false</required>
+        <description>e.g. Gurgaon - Cyber City, DLF Phase 2</description>
+    </fields>
+    <fields>
+        <fullName>Property_Type__c</fullName>
+        <label>Property Type</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Grade A Office</fullName><label>Grade A Office</label><default>false</default></value>
+                <value><fullName>Grade B Office</fullName><label>Grade B Office</label><default>false</default></value>
+                <value><fullName>Co-working</fullName><label>Co-working</label><default>false</default></value>
+                <value><fullName>Retail</fullName><label>Retail</label><default>false</default></value>
+                <value><fullName>Industrial</fullName><label>Industrial</label><default>false</default></value>
+                <value><fullName>Warehouse</fullName><label>Warehouse</label><default>false</default></value>
+                <value><fullName>Mixed Use</fullName><label>Mixed Use</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Occupancy_Date__c</fullName>
+        <label>Occupancy Date</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>When the prospect needs to move in</description>
+    </fields>
+    <fields>
+        <fullName>Lead__c</fullName>
+        <label>Lead</label>
+        <type>Lookup</type>
+        <referenceTo>Lead</referenceTo>
+        <relationshipLabel>Space Requirements</relationshipLabel>
+        <relationshipName>Space_Requirements</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>Linked Lead record</description>
+    </fields>
+</CustomObject>

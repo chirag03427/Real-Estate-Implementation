@@ -1,0 +1,98 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Proposal</label>
+    <pluralLabel>Proposals</pluralLabel>
+    <nameField>
+        <label>Proposal Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>PROP-{0000}</displayFormat>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>A formal offer sent to the prospect. When accepted, progresses to a signed Lease.</description>
+    <fields>
+        <fullName>Deal__c</fullName>
+        <label>Deal</label>
+        <type>Lookup</type>
+        <referenceTo>Deal__c</referenceTo>
+        <relationshipLabel>Proposals</relationshipLabel>
+        <relationshipName>Proposals</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>Parent deal this proposal belongs to</description>
+    </fields>
+    <fields>
+        <fullName>Space__c</fullName>
+        <label>Space</label>
+        <type>Lookup</type>
+        <referenceTo>Space__c</referenceTo>
+        <relationshipLabel>Proposals</relationshipLabel>
+        <relationshipName>Proposals</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>The specific unit being offered</description>
+    </fields>
+    <fields>
+        <fullName>Proposed_Rent__c</fullName>
+        <label>Proposed Rent</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Per sq ft per month - the offer price</description>
+    </fields>
+    <fields>
+        <fullName>Lease_Term_Months__c</fullName>
+        <label>Lease Term (Months)</label>
+        <type>Number</type>
+        <precision>5</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>How many months the lease will run</description>
+    </fields>
+    <fields>
+        <fullName>Lock_In_Period__c</fullName>
+        <label>Lock-In Period (Months)</label>
+        <type>Number</type>
+        <precision>5</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>Lock-in months</description>
+    </fields>
+    <fields>
+        <fullName>Proposal_Status__c</fullName>
+        <label>Proposal Status</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Draft</fullName><label>Draft</label><default>true</default></value>
+                <value><fullName>Internal Review</fullName><label>Internal Review</label><default>false</default></value>
+                <value><fullName>Sent to Client</fullName><label>Sent to Client</label><default>false</default></value>
+                <value><fullName>Client Under Review</fullName><label>Client Under Review</label><default>false</default></value>
+                <value><fullName>Accepted</fullName><label>Accepted</label><default>false</default></value>
+                <value><fullName>Rejected</fullName><label>Rejected</label><default>false</default></value>
+                <value><fullName>Counter Proposal</fullName><label>Counter Proposal</label><default>false</default></value>
+                <value><fullName>Expired</fullName><label>Expired</label><default>false</default></value>
+                <value><fullName>Withdrawn</fullName><label>Withdrawn</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Counter_Offer_Notes__c</fullName>
+        <label>Counter Offer Notes</label>
+        <type>LongTextArea</type>
+        <length>32768</length>
+        <visibleLines>5</visibleLines>
+        <required>false</required>
+        <description>Landlord or client counter-proposal details</description>
+    </fields>
+    <fields>
+        <fullName>Expiry_Date__c</fullName>
+        <label>Expiry Date</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>When this offer expires</description>
+    </fields>
+</CustomObject>

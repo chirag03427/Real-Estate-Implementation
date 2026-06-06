@@ -1,0 +1,166 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Lease</label>
+    <pluralLabel>Leases</pluralLabel>
+    <nameField>
+        <label>Lease Name</label>
+        <type>AutoNumber</type>
+        <displayFormat>LSE-{0000}</displayFormat>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <description>The final signed agreement. Created automatically when a Proposal is accepted.</description>
+    <fields>
+        <fullName>Tenant__c</fullName>
+        <label>Tenant</label>
+        <type>Lookup</type>
+        <referenceTo>Account</referenceTo>
+        <relationshipLabel>Leases (Tenant)</relationshipLabel>
+        <relationshipName>Tenant_Leases</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>The company taking the lease</description>
+    </fields>
+    <fields>
+        <fullName>Property__c</fullName>
+        <label>Property</label>
+        <type>Lookup</type>
+        <referenceTo>Property__c</referenceTo>
+        <relationshipLabel>Leases</relationshipLabel>
+        <relationshipName>Leases</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>The building</description>
+    </fields>
+    <fields>
+        <fullName>Space__c</fullName>
+        <label>Space</label>
+        <type>Lookup</type>
+        <referenceTo>Space__c</referenceTo>
+        <relationshipLabel>Leases</relationshipLabel>
+        <relationshipName>Leases</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>The specific floor or unit</description>
+    </fields>
+    <fields>
+        <fullName>Deal__c</fullName>
+        <label>Deal</label>
+        <type>Lookup</type>
+        <referenceTo>Deal__c</referenceTo>
+        <relationshipLabel>Leases</relationshipLabel>
+        <relationshipName>Leases</relationshipName>
+        <required>false</required>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>The deal this lease was created from</description>
+    </fields>
+    <fields>
+        <fullName>Lease_Start__c</fullName>
+        <label>Lease Start</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>Commencement date</description>
+    </fields>
+    <fields>
+        <fullName>Lease_End__c</fullName>
+        <label>Lease End</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>Expiry date</description>
+    </fields>
+    <fields>
+        <fullName>Monthly_Rent__c</fullName>
+        <label>Monthly Rent</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Agreed monthly amount</description>
+    </fields>
+    <fields>
+        <fullName>Escalation_Pct__c</fullName>
+        <label>Escalation (%)</label>
+        <type>Percent</type>
+        <precision>5</precision>
+        <scale>2</scale>
+        <required>false</required>
+        <description>Annual rent escalation percentage</description>
+    </fields>
+    <fields>
+        <fullName>DocuSign_Status__c</fullName>
+        <label>DocuSign Status</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Not Sent</fullName><label>Not Sent</label><default>true</default></value>
+                <value><fullName>Sent for Signature</fullName><label>Sent for Signature</label><default>false</default></value>
+                <value><fullName>Viewed by Signer</fullName><label>Viewed by Signer</label><default>false</default></value>
+                <value><fullName>Partially Signed</fullName><label>Partially Signed</label><default>false</default></value>
+                <value><fullName>Fully Executed</fullName><label>Fully Executed</label><default>false</default></value>
+                <value><fullName>Declined</fullName><label>Declined</label><default>false</default></value>
+                <value><fullName>Voided</fullName><label>Voided</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Lease_Status__c</fullName>
+        <label>Lease Status</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Draft</fullName><label>Draft</label><default>true</default></value>
+                <value><fullName>Active</fullName><label>Active</label><default>false</default></value>
+                <value><fullName>Expiring Soon</fullName><label>Expiring Soon (90 days)</label><default>false</default></value>
+                <value><fullName>Expired</fullName><label>Expired</label><default>false</default></value>
+                <value><fullName>Renewed</fullName><label>Renewed</label><default>false</default></value>
+                <value><fullName>Terminated Early</fullName><label>Terminated Early</label><default>false</default></value>
+                <value><fullName>Disputed</fullName><label>Disputed</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Days_to_Expiry__c</fullName>
+        <label>Days to Expiry</label>
+        <type>Number</type>
+        <precision>18</precision>
+        <scale>0</scale>
+        <required>false</required>
+        <description>Days remaining until lease expires - updated by Scheduled Flow</description>
+    </fields>
+    <fields>
+        <fullName>Renewal_Status__c</fullName>
+        <label>Renewal Status</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value><fullName>Not Yet Due</fullName><label>Not Yet Due</label><default>true</default></value>
+                <value><fullName>Due for Review</fullName><label>Due for Review</label><default>false</default></value>
+                <value><fullName>In Discussion</fullName><label>In Discussion</label><default>false</default></value>
+                <value><fullName>Offer Sent</fullName><label>Offer Sent</label><default>false</default></value>
+                <value><fullName>Renewed</fullName><label>Renewed</label><default>false</default></value>
+                <value><fullName>Not Renewing</fullName><label>Not Renewing</label><default>false</default></value>
+                <value><fullName>Vacating</fullName><label>Vacating</label><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Next_Escalation_Date__c</fullName>
+        <label>Next Escalation Date</label>
+        <type>Date</type>
+        <required>false</required>
+        <description>When rent escalation next applies per contract</description>
+    </fields>
+    <fields>
+        <fullName>FM_Contract_Active__c</fullName>
+        <label>FM Contract Active</label>
+        <type>Checkbox</type>
+        <defaultValue>false</defaultValue>
+        <description>Whether JLL is managing the facility post-lease</description>
+    </fields>
+</CustomObject>
