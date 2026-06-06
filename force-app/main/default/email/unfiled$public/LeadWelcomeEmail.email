@@ -1,0 +1,13 @@
+Dear {!Lead.FirstName},
+
+Thank you for your interest in commercial real estate services with JLL x Rethink.
+
+Our team has received your enquiry. A dedicated broker will contact you within 24 hours to understand your requirements.
+
+Details received:
+- Name: {!Lead.Name}
+- Company: {!Lead.Company}
+- Phone: {!Lead.Phone}
+
+Warm regards,
+JLL x Rethink CRE Team
