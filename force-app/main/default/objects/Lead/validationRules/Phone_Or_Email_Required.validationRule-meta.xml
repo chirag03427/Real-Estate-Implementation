@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Phone_Or_Email_Required</fullName>
+    <active>true</active>
+    <description>At least Phone or Email must be filled. A lead with no contact details is useless for the broker.</description>
+    <errorConditionFormula>
+        AND(
+            ISBLANK(Phone),
+            ISBLANK(Email)
+        )
+    </errorConditionFormula>
+    <errorMessage>Please enter at least a Phone number or Email address. A lead with no contact details cannot be followed up.</errorMessage>
+</ValidationRule>

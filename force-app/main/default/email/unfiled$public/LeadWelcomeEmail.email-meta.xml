@@ -3,9 +3,9 @@
     <available>true</available>
     <encodingKey>UTF-8</encodingKey>
     <name>Lead Welcome Email</name>
-    <style>none</style>
-    <subject>Welcome to JLL x Rethink - We have received your enquiry</subject>
-    <type>text</type>
+    <style>freeForm</style>
+    <subject>Welcome to Phenoble - We have received your enquiry</subject>
+    <type>html</type>
     <uiType>Aloha</uiType>
-    <description>Sent automatically when a new Lead is created.</description>
+    <description>Beautiful HTML welcome email sent automatically when a new Lead is created. Shows broker details, enquiry summary, and next steps.</description>
 </EmailTemplate>

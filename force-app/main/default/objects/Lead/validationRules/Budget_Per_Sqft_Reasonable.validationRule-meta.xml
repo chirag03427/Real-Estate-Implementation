@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Budget_Per_Sqft_Reasonable</fullName>
+    <active>true</active>
+    <description>When both Budget and Area are filled, budget per sqft must be at least 10 rupees. Catches data entry errors like budget in thousands vs lakhs.</description>
+    <errorConditionFormula>
+        AND(
+            NOT(ISBLANK(Monthly_Budget__c)),
+            NOT(ISBLANK(Required_Area_sqft__c)),
+            Monthly_Budget__c &gt; 0,
+            Required_Area_sqft__c &gt; 0,
+            (Monthly_Budget__c / Required_Area_sqft__c) &lt; 10
+        )
+    </errorConditionFormula>
+    <errorMessage>Budget per sqft seems too low (less than Rs 10/sqft). Please check your Budget and Area values. Budget should be in Rupees, not thousands.</errorMessage>
+    <errorDisplayField>Monthly_Budget__c</errorDisplayField>
+</ValidationRule>

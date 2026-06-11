@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Location_Required_For_Working_Leads</fullName>
+    <active>true</active>
+    <description>Preferred Location is mandatory when Lead Status is Working - Contacted. Broker must capture location preference before progressing.</description>
+    <errorConditionFormula>
+        AND(
+            ISPICKVAL(Status, "Working - Contacted"),
+            ISBLANK(Preferred_Location__c)
+        )
+    </errorConditionFormula>
+    <errorMessage>Preferred Location is required for a Working lead. Please enter the client preferred location (e.g. Gurgaon, BKC Mumbai) before saving.</errorMessage>
+    <errorDisplayField>Preferred_Location__c</errorDisplayField>
+</ValidationRule>

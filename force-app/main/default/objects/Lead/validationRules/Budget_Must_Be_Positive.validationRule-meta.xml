@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Budget_Must_Be_Positive</fullName>
+    <active>true</active>
+    <description>Monthly Budget must be greater than zero when filled. Prevents brokers from entering 0 or negative budget values.</description>
+    <errorConditionFormula>
+        AND(
+            NOT(ISBLANK(Monthly_Budget__c)),
+            Monthly_Budget__c &lt;= 0
+        )
+    </errorConditionFormula>
+    <errorMessage>Monthly Budget must be greater than zero. Please enter a valid budget amount.</errorMessage>
+    <errorDisplayField>Monthly_Budget__c</errorDisplayField>
+</ValidationRule>

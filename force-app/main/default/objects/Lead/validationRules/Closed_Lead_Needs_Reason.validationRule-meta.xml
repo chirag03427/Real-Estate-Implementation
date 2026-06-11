@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Closed_Lead_Needs_Reason</fullName>
+    <active>true</active>
+    <description>When closing a lead as Not Converted, broker must enter a reason in the Description field. This helps track why leads are lost.</description>
+    <errorConditionFormula>
+        AND(
+            ISPICKVAL(Status, "Closed - Not Converted"),
+            ISBLANK(Description)
+        )
+    </errorConditionFormula>
+    <errorMessage>Please enter a reason in the Description field before closing this lead. Example: Budget too low, Client going direct, Not interested in current market.</errorMessage>
+    <errorDisplayField>Description</errorDisplayField>
+</ValidationRule>

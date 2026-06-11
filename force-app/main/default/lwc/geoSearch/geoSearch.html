@@ -1,0 +1,194 @@
+<template>
+    <lightning-card title="GeoSearch - Find Matching Properties" icon-name="standard:location">
+
+        <!-- FILTER PANEL -->
+        <div class="slds-p-around_medium slds-grid slds-wrap slds-gutters">
+
+            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                <lightning-combobox
+                    label="Property Type"
+                    value={filters.propertyType}
+                    placeholder="All Types"
+                    options={propertyTypeOptions}
+                    onchange={handlePropertyTypeChange}>
+                </lightning-combobox>
+            </div>
+
+            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                <lightning-input
+                    type="number"
+                    label="Min Area (sqft)"
+                    value={filters.minArea}
+                    placeholder="e.g. 1000"
+                    onchange={handleMinAreaChange}>
+                </lightning-input>
+            </div>
+
+            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                <lightning-input
+                    type="number"
+                    label="Max Area (sqft)"
+                    value={filters.maxArea}
+                    placeholder="e.g. 10000"
+                    onchange={handleMaxAreaChange}>
+                </lightning-input>
+            </div>
+
+            <div class="slds-col slds-size_1-of-2 slds-medium-size_1-of-4">
+                <lightning-input
+                    type="number"
+                    label="Max Rent (per sqft)"
+                    value={filters.maxRent}
+                    placeholder="e.g. 100"
+                    onchange={handleMaxRentChange}>
+                </lightning-input>
+            </div>
+
+        </div>
+
+        <!-- SEARCH BUTTON -->
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+            <lightning-button
+                label="Search Properties"
+                variant="brand"
+                icon-name="utility:search"
+                onclick={handleSearch}>
+            </lightning-button>
+            <template if:true={hasResults}>
+                <span class="slds-m-left_small slds-text-color_success slds-text-body_regular">
+                    {resultCount} properties found
+                </span>
+            </template>
+        </div>
+
+        <!-- LOADING SPINNER -->
+        <template if:true={isLoading}>
+            <div class="slds-p-around_large slds-align_absolute-center">
+                <lightning-spinner alternative-text="Searching..." size="medium"></lightning-spinner>
+            </div>
+        </template>
+
+        <!-- ERROR MESSAGE -->
+        <template if:true={errorMessage}>
+            <div class="slds-p-around_medium">
+                <lightning-badge
+                    label={errorMessage}
+                    class="slds-theme_error">
+                </lightning-badge>
+            </div>
+        </template>
+
+        <!-- MAP + RESULTS GRID -->
+        <template if:true={hasResults}>
+            <div class="slds-grid slds-wrap">
+
+                <!-- MAP (left 60%) -->
+                <div class="slds-col slds-size_1-of-1 slds-large-size_7-of-12 slds-p-around_small">
+                    <lightning-map
+                        map-markers={mapMarkers}
+                        zoom-level={zoomLevel}
+                        markers-title="Matching Properties"
+                        list-view="hidden"
+                        onmarkerselect={handleMarkerSelect}>
+                    </lightning-map>
+                </div>
+
+                <!-- RESULTS LIST (right 40%) -->
+                <div class="slds-col slds-size_1-of-1 slds-large-size_5-of-12 slds-p-around_small"
+                     style="max-height:500px; overflow-y:auto;">
+
+                    <template for:each={results} for:item="result">
+                        <div key={result.spaceId}
+                             class={result.cardClass}
+                             onclick={handleCardClick}
+                             data-id={result.spaceId}>
+
+                            <div class="slds-grid slds-wrap">
+                                <div class="slds-col slds-size_1-of-1">
+                                    <p class="slds-text-heading_small slds-truncate">
+                                        <strong>{result.propertyName}</strong>
+                                    </p>
+                                    <p class="slds-text-body_small slds-text-color_weak">
+                                        {result.propertyType}
+                                    </p>
+                                </div>
+                                <div class="slds-col slds-size_1-of-2">
+                                    <p class="slds-text-body_small">
+                                        Floor: <strong>{result.floor}</strong>
+                                    </p>
+                                    <p class="slds-text-body_small">
+                                        Area: <strong>{result.areaSqft} sqft</strong>
+                                    </p>
+                                </div>
+                                <div class="slds-col slds-size_1-of-2">
+                                    <p class="slds-text-body_small">
+                                        Rent: <strong>Rs {result.askingRent}/sqft</strong>
+                                    </p>
+                                    <p class="slds-text-body_small">
+                                        Owner: {result.ownerAccountName}
+                                    </p>
+                                </div>
+                                <div class="slds-col slds-size_1-of-1 slds-m-top_x-small">
+                                    <lightning-button-icon
+                                        icon-name={result.shortlistIcon}
+                                        alternative-text="Shortlist"
+                                        title={result.shortlistTitle}
+                                        variant={result.shortlistVariant}
+                                        size="small"
+                                        data-id={result.spaceId}
+                                        onclick={handleShortlist}>
+                                    </lightning-button-icon>
+                                    <span class="slds-m-left_x-small slds-text-body_small">
+                                        {result.shortlistTitle}
+                                    </span>
+                                    <lightning-button
+                                        label="View Property"
+                                        variant="base"
+                                        class="slds-m-left_small"
+                                        data-id={result.propertyId}
+                                        onclick={handleViewProperty}>
+                                    </lightning-button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- SHORTLIST PANEL -->
+            <template if:true={hasShortlisted}>
+                <div class="slds-p-around_medium slds-box slds-m-around_medium"
+                     style="background:#f4f6f9; border-left: 4px solid #0070d2;">
+                    <p class="slds-text-heading_small slds-m-bottom_small">
+                        Shortlisted Properties ({shortlistCount})
+                    </p>
+                    <template for:each={shortlistedResults} for:item="s">
+                        <p key={s.spaceId} class="slds-text-body_regular">
+                            {s.propertyName} - Floor {s.floor} - {s.areaSqft} sqft - Rs {s.askingRent}/sqft
+                        </p>
+                    </template>
+                    <div class="slds-m-top_small">
+                        <lightning-button
+                            label="Clear Shortlist"
+                            variant="destructive-text"
+                            onclick={handleClearShortlist}>
+                        </lightning-button>
+                    </div>
+                </div>
+            </template>
+
+        </template>
+
+        <!-- EMPTY STATE -->
+        <template if:false={hasResults}>
+            <template if:false={isLoading}>
+                <div class="slds-illustration slds-illustration_small slds-p-around_large slds-align_absolute-center">
+                    <p class="slds-text-body_regular slds-text-color_weak">
+                        Enter filters above and click Search Properties to find matching spaces.
+                    </p>
+                </div>
+            </template>
+        </template>
+
+    </lightning-card>
+</template>

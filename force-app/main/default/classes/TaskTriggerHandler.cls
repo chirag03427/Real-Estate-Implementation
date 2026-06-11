@@ -1,43 +1,54 @@
 public class TaskTriggerHandler {
 
+    // Called on after insert - every new Task increments contact counter
     public static void onAfterInsert(List<Task> newTasks) {
-        incrementContactActivityCounter(newTasks);
+        incrementContactCounter(newTasks, null);
     }
 
-    private static void incrementContactActivityCounter(List<Task> tasks) {
-        Set<Id> contactIds = new Set<Id>();
-        Map<Id, Integer> contactTaskCount = new Map<Id, Integer>();
-
-        for (Task t : tasks) {
-            if (t.WhoId != null && ((String)t.WhoId).startsWith('003')) {
-                Id cId = t.WhoId;
-                if (contactTaskCount.containsKey(cId)) {
-                    contactTaskCount.put(cId, contactTaskCount.get(cId) + 1);
-                } else {
-                    contactTaskCount.put(cId, 1);
-                    contactIds.add(cId);
-                }
+    // Called on after update - only increment if Status newly changed to Completed
+    public static void onAfterUpdate(List<Task> newTasks, Map<Id, Task> oldTaskMap) {
+        List<Task> justCompleted = new List<Task>();
+        for (Task t : newTasks) {
+            Task oldTask = oldTaskMap.get(t.Id);
+            if (t.Status == 'Completed' && oldTask.Status != 'Completed') {
+                justCompleted.add(t);
             }
         }
+        if (!justCompleted.isEmpty()) {
+            incrementContactCounter(justCompleted, null);
+        }
+    }
 
-        if (contactIds.isEmpty()) return;
+    private static void incrementContactCounter(List<Task> tasks, Object unused) {
+        Map<Id, Integer> contactCount = new Map<Id, Integer>();
+
+        for (Task t : tasks) {
+            if (t.WhoId == null) continue;
+            String whoIdStr = (String) t.WhoId;
+            if (!whoIdStr.startsWith('003')) continue;
+
+            Id cId = t.WhoId;
+            contactCount.put(cId, (contactCount.containsKey(cId) ? contactCount.get(cId) : 0) + 1);
+        }
+
+        if (contactCount.isEmpty()) return;
 
         List<Contact> contacts = [
             SELECT Id, Total_Activities__c
             FROM Contact
-            WHERE Id IN :contactIds
+            WHERE Id IN :contactCount.keySet()
         ];
 
         for (Contact c : contacts) {
-            Decimal current = (c.Total_Activities__c != null) ? c.Total_Activities__c : 0;
-            c.Total_Activities__c = current + contactTaskCount.get(c.Id);
+            Decimal current = c.Total_Activities__c != null ? c.Total_Activities__c : 0;
+            c.Total_Activities__c = current + contactCount.get(c.Id);
         }
 
         if (!contacts.isEmpty()) {
             try {
                 update contacts;
             } catch (DmlException e) {
-                System.debug('TaskTriggerHandler: Update error: ' + e.getMessage());
+                System.debug('TaskTriggerHandler error: ' + e.getMessage());
             }
         }
     }

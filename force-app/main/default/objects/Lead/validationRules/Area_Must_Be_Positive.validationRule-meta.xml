@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Area_Must_Be_Positive</fullName>
+    <active>true</active>
+    <description>Required Area must be a positive number when filled. Prevents 0 or negative area values.</description>
+    <errorConditionFormula>
+        AND(
+            NOT(ISBLANK(Required_Area_sqft__c)),
+            Required_Area_sqft__c &lt;= 0
+        )
+    </errorConditionFormula>
+    <errorMessage>Required Area must be greater than zero. Please enter the actual space requirement in sqft.</errorMessage>
+    <errorDisplayField>Required_Area_sqft__c</errorDisplayField>
+</ValidationRule>
